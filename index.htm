@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saldo Mágico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cambios para PWA -->
+    <meta name="theme-color" content="#4a90e2"/>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192x192.png">
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 90%;
+            width: 400px;
+        }
+        .card {
+            background-color: #fff;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .btn {
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            transition: background-color 0.3s ease;
+        }
+        .message-box {
+            display: none;
+            position: fixed;
+            top: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4CAF50;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 0.75rem;
+            z-index: 1000;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            animation: fadeInOut 3s forwards;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -20px); }
+            10% { opacity: 1; transform: translate(-50%, 0); }
+            90% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -20px); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 flex flex-col items-center">
+    <div id="message-container" class="message-box"></div>
+    <div class="max-w-xl w-full">
+        <!-- Título principal y saldo general -->
+        <header class="text-center mb-4">
+            <h1 class="text-4xl font-bold text-gray-800">Saldo Mágico</h1>
+            <div class="mt-4 p-4 card">
+                <p class="text-lg text-gray-500 font-semibold">Saldo General</p>
+                <p id="general-balance" class="text-5xl font-extrabold mt-1 text-green-600">B/.0.00</p>
+            </div>
+        </header>
+
+        <!-- Botones principales -->
+        <div class="flex flex-wrap justify-center items-center space-x-2 space-y-2 sm:space-y-0 sm:space-x-4 mb-4">
+            <button id="add-client-btn" class="bg-blue-500 text-white hover:bg-blue-600 rounded-full px-3 py-1 text-sm">
+                Agregar Cliente
+            </button>
+            <button id="toggle-clients-btn" class="bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-full px-3 py-1 text-sm">
+                Mostrar Clientes
+            </button>
+            <button id="download-btn" class="bg-purple-500 text-white hover:bg-purple-600 flex items-center justify-center rounded-full px-3 py-1 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+                Descargar
+            </button>
+            <button id="restore-btn" class="bg-teal-500 text-white hover:bg-teal-600 flex items-center justify-center rounded-full px-3 py-1 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0114 0v-2.1A1 1 0 0120 4a1 1 0 01-1 1h-1a1 1 0 010-2h1a1 1 0 001-1V3a1 1 0 00-1-1h-2a1 1 0 00-1 1v1h-1a1 1 0 01-1-1v-1h-1a1 1 0 01-1-1v-1a1 1 0 01-1-1zM2 9a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V9zm2 0h12v8H4V9z" clip-rule="evenodd" />
+                </svg>
+                Restaurar
+            </button>
+            <button id="close-app-btn" class="bg-red-500 text-white hover:bg-red-600 flex items-center justify-center rounded-full px-3 py-1 text-sm mt-2 sm:mt-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                </svg>
+                Cerrar App
+            </button>
+        </div>
+
+        <!-- Contenedor de clientes (inicialmente oculto) -->
+        <div id="clients-container" class="space-y-4 hidden">
+            <!-- La lista de clientes se renderizará aquí -->
+        </div>
+
+        <!-- Modales para formularios -->
+
+        <!-- Modal para agregar cliente -->
+        <div id="add-client-modal" class="modal">
+            <div class="modal-content">
+                <h2 class="text-2xl font-bold mb-4 text-center">Nuevo Cliente</h2>
+                <input type="text" id="client-name-input" placeholder="Nombre del cliente" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                <div class="flex space-x-4">
+                    <button id="save-client-btn" class="w-1/2 btn bg-blue-500 text-white hover:bg-blue-600">Guardar</button>
+                    <button id="cancel-client-btn" class="w-1/2 btn bg-gray-200 text-gray-700 hover:bg-gray-300">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para agregar trabajo -->
+        <div id="add-job-modal" class="modal">
+            <div class="modal-content">
+                <h2 class="text-2xl font-bold mb-4 text-center">Nuevo Trabajo</h2>
+                <input type="text" id="job-name-input" placeholder="Nombre del trabajo" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                <input type="number" id="job-cost-input" placeholder="Costo (B/.)" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                <input type="date" id="job-date-input" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                <div class="flex space-x-4">
+                    <button id="save-job-btn" class="w-1/2 btn bg-blue-500 text-white hover:bg-blue-600">Guardar</button>
+                    <button id="cancel-job-btn" class="w-1/2 btn bg-gray-200 text-gray-700 hover:bg-gray-300">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para registrar abono -->
+        <div id="add-payment-modal" class="modal">
+            <div class="modal-content">
+                <h2 class="text-2xl font-bold mb-4 text-center">Registrar Abono</h2>
+                <p id="payment-client-name" class="text-center font-bold mb-2"></p>
+                <input type="number" id="payment-amount-input" placeholder="Cantidad abonada (B/.)" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+                <div class="flex space-x-4">
+                    <button id="save-payment-btn" class="w-1/2 btn bg-blue-500 text-white hover:bg-blue-600">Guardar</button>
+                    <button id="cancel-payment-btn" class="w-1/2 btn bg-gray-200 text-gray-700 hover:bg-gray-300">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para restaurar historial -->
+        <div id="restore-modal" class="modal">
+            <div class="modal-content">
+                <h2 class="text-2xl font-bold mb-4 text-center">Restaurar Historial</h2>
+                <p class="text-sm text-gray-600 mb-4 text-center">Selecciona el archivo de respaldo (.json) que descargaste previamente.</p>
+                <input type="file" id="restore-file-input" accept=".json" class="w-full mb-4">
+                <div class="flex space-x-4">
+                    <button id="load-file-btn" class="w-1/2 btn bg-teal-500 text-white hover:bg-teal-600">Cargar</button>
+                    <button id="cancel-restore-btn" class="w-1/2 btn bg-gray-200 text-gray-700 hover:bg-gray-300">Cancelar</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modal de Confirmación -->
+        <div id="confirm-modal" class="modal">
+            <div class="modal-content">
+                <h2 id="confirm-title" class="text-2xl font-bold mb-4 text-center">Confirmación</h2>
+                <p id="confirm-message" class="text-center text-gray-600 mb-6"></p>
+                <div class="flex space-x-4">
+                    <button id="confirm-yes-btn" class="w-1/2 btn bg-red-500 text-white hover:bg-red-600">Sí</button>
+                    <button id="confirm-no-btn" class="w-1/2 btn bg-gray-200 text-gray-700 hover:bg-gray-300">No</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then(registration => {
+                    console.log('Service Worker registrado con éxito:', registration.scope);
+                }).catch(error => {
+                    console.log('Error en el registro del Service Worker:', error);
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const clientDataKey = 'magicBalance_clientData';
+            
+            // CORRECCIÓN: Carga de datos robusta para evitar fallos por datos corruptos.
+            let clientData = [];
+            try {
+                const storedData = JSON.parse(localStorage.getItem(clientDataKey));
+                if (Array.isArray(storedData)) {
+                    clientData = storedData;
+                }
+            } catch (e) {
+                console.error("No se pudieron cargar los datos del almacenamiento local, iniciando con datos vacíos.", e);
+            }
+
+            const generalBalanceEl = document.getElementById('general-balance');
+            const clientsContainerEl = document.getElementById('clients-container');
+            const toggleClientsBtn = document.getElementById('toggle-clients-btn');
+            const addClientBtn = document.getElementById('add-client-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const restoreBtn = document.getElementById('restore-btn');
+            const closeAppBtn = document.getElementById('close-app-btn');
+
+            const addClientModal = document.getElementById('add-client-modal');
+            const addJobModal = document.getElementById('add-job-modal');
+            const addPaymentModal = document.getElementById('add-payment-modal');
+            const restoreModal = document.getElementById('restore-modal');
+            const confirmModal = document.getElementById('confirm-modal');
+            
+            const clientNameInput = document.getElementById('client-name-input');
+            const jobNameInput = document.getElementById('job-name-input');
+            const jobCostInput = document.getElementById('job-cost-input');
+            const jobDateInput = document.getElementById('job-date-input');
+            const paymentClientName = document.getElementById('payment-client-name');
+            const paymentAmountInput = document.getElementById('payment-amount-input');
+            const restoreFileInput = document.getElementById('restore-file-input');
+            const confirmTitle = document.getElementById('confirm-title');
+            const confirmMessage = document.getElementById('confirm-message');
+            
+            const saveClientBtn = document.getElementById('save-client-btn');
+            const cancelClientBtn = document.getElementById('cancel-client-btn');
+            const saveJobBtn = document.getElementById('save-job-btn');
+            const cancelJobBtn = document.getElementById('cancel-job-btn');
+            const savePaymentBtn = document.getElementById('save-payment-btn');
+            const cancelPaymentBtn = document.getElementById('cancel-payment-btn');
+            const loadFileBtn = document.getElementById('load-file-btn');
+            const cancelRestoreBtn = document.getElementById('cancel-restore-btn');
+            const confirmYesBtn = document.getElementById('confirm-yes-btn');
+            const confirmNoBtn = document.getElementById('confirm-no-btn');
+
+            let currentClientId = null;
+
+            const showMessage = (text, type = 'success') => {
+                const messageContainer = document.getElementById('message-container');
+                messageContainer.textContent = text;
+                messageContainer.style.display = 'block';
+                messageContainer.style.backgroundColor = type === 'success' ? '#4CAF50' : '#f44336';
+                setTimeout(() => messageContainer.style.display = 'none', 3000);
+            };
+
+            const copyToClipboard = (text) => {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showMessage('Texto copiado al portapapeles.');
+                } catch (err) {
+                    console.error('Error al copiar el texto:', err);
+                    showMessage('No se pudo copiar el texto.', 'error');
+                }
+                document.body.removeChild(textarea);
+            };
+
+            const calculateClientBalance = (client) => {
+                if (!client.periods || client.periods.length === 0) return 0;
+                const lastPeriod = client.periods[client.periods.length - 1];
+                const jobsTotalInLastPeriod = (lastPeriod.jobs || []).reduce((sum, job) => sum + parseFloat(job.cost), 0);
+                return lastPeriod.previousBalance + jobsTotalInLastPeriod;
+            };
+
+            const updateGeneralBalance = () => {
+                const totalBalance = clientData.reduce((sum, client) => sum + calculateClientBalance(client), 0);
+                generalBalanceEl.textContent = `B/.${totalBalance.toFixed(2)}`;
+                generalBalanceEl.classList.remove('text-green-600', 'text-red-600', 'text-gray-600');
+                if (totalBalance > 0) generalBalanceEl.classList.add('text-green-600');
+                else if (totalBalance < 0) generalBalanceEl.classList.add('text-red-600');
+                else generalBalanceEl.classList.add('text-gray-600');
+            };
+
+            const saveClientData = () => {
+                try {
+                    localStorage.setItem(clientDataKey, JSON.stringify(clientData));
+                    renderClients();
+                    updateGeneralBalance();
+                } catch (error) {
+                    console.error("Error al guardar datos:", error);
+                    showMessage("Error al guardar. El almacenamiento podría estar lleno.", "error");
+                }
+            };
+
+            const showModal = (modal) => modal.style.display = 'flex';
+            const hideModal = (modal) => modal.style.display = 'none';
+
+            const showConfirm = (title, message, onConfirm) => {
+                confirmTitle.textContent = title;
+                confirmMessage.textContent = message;
+                showModal(confirmModal);
+
+                confirmYesBtn.onclick = () => {
+                    hideModal(confirmModal);
+                    onConfirm();
+                };
+                confirmNoBtn.onclick = () => {
+                    hideModal(confirmModal);
+                };
+            };
+
+            const renderClients = () => {
+                clientsContainerEl.innerHTML = '';
+                clientData.forEach(client => {
+                    const clientBalance = calculateClientBalance(client);
+                    const clientCard = document.createElement('div');
+                    clientCard.className = 'card p-4 mb-4';
+                    
+                    let periodsHtml = (client.periods || []).map((period, periodIndex) => {
+                        const jobsTotalInPeriod = (period.jobs || []).reduce((sum, job) => sum + parseFloat(job.cost), 0);
+                        const balanceAfterJobs = period.previousBalance + jobsTotalInPeriod;
+                        const balanceAfterPayment = period.payment ? balanceAfterJobs - parseFloat(period.payment.amount) : balanceAfterJobs;
+
+                        let jobsHtml = (period.jobs || []).map((job, jobIndex) => `
+                            <li class="p-1 rounded-xl flex justify-between items-center text-sm bg-green-100">
+                                <p class="font-medium">${job.name}</p>
+                                <p class="text-gray-600">B/.${parseFloat(job.cost).toFixed(2)}</p>
+                                <div class="flex space-x-2 items-center">
+                                    <p class="text-gray-500">${job.date}</p>
+                                    <button class="delete-job-btn text-red-500 hover:text-red-700" data-client-id="${client.id}" data-period-index="${periodIndex}" data-job-index="${jobIndex}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                                    </button>
+                                </div>
+                            </li>
+                        `).join('');
+
+                        let paymentHtml = '';
+                        if (period.payment) {
+                            paymentHtml = `
+                                <div class="mt-2 p-2 rounded-xl bg-blue-100 text-sm">
+                                    <div class="flex justify-between items-center font-medium">
+                                        <span>Abono (${period.payment.date}):</span>
+                                        <span>- B/.${parseFloat(period.payment.amount).toFixed(2)}</span>
+                                    </div>
+                                    <div class="flex justify-between items-center font-bold mt-1 text-blue-800">
+                                        <span>Nuevo Saldo:</span>
+                                        <span>B/.${balanceAfterPayment.toFixed(2)}</span>
+                                    </div>
+                                </div>`;
+                        }
+
+                        return `
+                            <div class="period-container mt-3 pt-3 border-t border-dashed">
+                                <h4 class="font-semibold text-gray-600 text-sm">Corte #${periodIndex + 1}</h4>
+                                <div class="flex justify-between items-center text-sm font-medium text-gray-500">
+                                    <span>Saldo Anterior:</span>
+                                    <span>B/.${period.previousBalance.toFixed(2)}</span>
+                                </div>
+                                <ul class="job-list space-y-1 mt-1">${jobsHtml}</ul>
+                                ${paymentHtml}
+                            </div>`;
+                    }).join('');
+
+                    clientCard.innerHTML = `
+                        <div class="client-header flex justify-between items-center cursor-pointer">
+                            <h2 class="text-xl font-bold">${client.name}</h2>
+                            <div class="flex items-center space-x-4">
+                                <span class="font-bold text-lg ${clientBalance < 0 ? 'text-green-500' : 'text-red-500'}">B/.${Math.abs(clientBalance).toFixed(2)}</span>
+                                <svg class="w-6 h-6 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </div>
+                        </div>
+                        <div class="client-details hidden mt-4">
+                            <div class="flex justify-end space-x-2 mb-2">
+                                <button class="add-job-btn bg-green-500 text-white rounded-full px-3 py-1 text-sm hover:bg-green-600" data-id="${client.id}">+ Trabajo</button>
+                                <button class="add-payment-btn bg-yellow-500 text-white rounded-full px-3 py-1 text-sm hover:bg-yellow-600" data-client-id="${client.id}">+ Abono</button>
+                                <button class="share-btn bg-blue-500 text-white rounded-full px-3 py-1 text-sm hover:bg-blue-600" data-client-id="${client.id}">Compartir</button>
+                            </div>
+                            <div class="text-sm text-gray-700">${periodsHtml}</div>
+                        </div>
+                    `;
+                    clientsContainerEl.appendChild(clientCard);
+                });
+            };
+
+            clientsContainerEl.addEventListener('click', (e) => {
+                const addJobBtn = e.target.closest('.add-job-btn');
+                const addPaymentBtn = e.target.closest('.add-payment-btn');
+                const deleteJobBtn = e.target.closest('.delete-job-btn');
+                const shareBtn = e.target.closest('.share-btn');
+                const header = e.target.closest('.client-header');
+
+                if (addJobBtn) {
+                    currentClientId = parseInt(addJobBtn.dataset.id);
+                    jobNameInput.value = '';
+                    jobCostInput.value = '';
+                    jobDateInput.value = new Date().toISOString().slice(0, 10);
+                    showModal(addJobModal);
+                } else if (addPaymentBtn) {
+                    currentClientId = parseInt(addPaymentBtn.dataset.clientId);
+                    const client = clientData.find(c => c.id === currentClientId);
+                    if(client) {
+                        paymentClientName.textContent = `Abono para: ${client.name}`;
+                        paymentAmountInput.value = '';
+                        showModal(addPaymentModal);
+                    }
+                } else if (deleteJobBtn) {
+                    showConfirm('Eliminar Trabajo', '¿Estás seguro de que quieres eliminar este trabajo?', () => {
+                        const clientId = parseInt(deleteJobBtn.dataset.clientId);
+                        const periodIndex = parseInt(deleteJobBtn.dataset.periodIndex);
+                        const jobIndex = parseInt(deleteJobBtn.dataset.jobIndex);
+                        const client = clientData.find(c => c.id === clientId);
+                        if (client) {
+                            client.periods[periodIndex].jobs.splice(jobIndex, 1);
+                            saveClientData();
+                            showMessage('Trabajo eliminado.');
+                        }
+                    });
+                } else if (shareBtn) {
+                    const clientId = parseInt(shareBtn.dataset.clientId);
+                    const client = clientData.find(c => c.id === clientId);
+                    if (!client) return;
+
+                    let message = `*Historial de ${client.name}*\n\n`;
+                    client.periods.forEach((period, index) => {
+                        const jobsTotal = (period.jobs || []).reduce((sum, job) => sum + parseFloat(job.cost), 0);
+                        const balanceAfterJobs = period.previousBalance + jobsTotal;
+                        
+                        message += `--- *Corte #${index + 1}* ---\n`;
+                        message += `Saldo Anterior: B/.${period.previousBalance.toFixed(2)}\n\n`;
+                        message += `*Trabajos:*\n`;
+                        if (period.jobs && period.jobs.length > 0) {
+                            period.jobs.forEach(job => {
+                                message += `- ${job.name}: B/.${parseFloat(job.cost).toFixed(2)} (${job.date})\n`;
+                            });
+                        } else {
+                            message += `- Sin trabajos en este período.\n`;
+                        }
+                        
+                        if (period.payment) {
+                            const balanceAfterPayment = balanceAfterJobs - parseFloat(period.payment.amount);
+                            message += `\n*Abono Realizado (${period.payment.date}):*\n`;
+                            message += `- Cantidad: B/.${parseFloat(period.payment.amount).toFixed(2)}\n`;
+                            message += `*Nuevo Saldo: B/.${balanceAfterPayment.toFixed(2)}*\n\n`;
+                        } else {
+                            message += `\n*Saldo Pendiente Actual: B/.${balanceAfterJobs.toFixed(2)}*\n\n`;
+                        }
+                    });
+
+                    if (navigator.share) {
+                        navigator.share({ title: `Historial de ${client.name}`, text: message })
+                            .catch(() => copyToClipboard(message));
+                    } else {
+                        copyToClipboard(message);
+                    }
+                } else if (header) {
+                    const details = header.nextElementSibling;
+                    const icon = header.querySelector('svg');
+                    if (details) {
+                        details.classList.toggle('hidden');
+                        icon.classList.toggle('rotate-180');
+                    }
+                }
+            });
+
+            saveClientBtn.addEventListener('click', () => {
+                const name = clientNameInput.value.trim();
+                if (name) {
+                    const newClient = {
+                        id: Date.now(),
+                        name: name,
+                        periods: [{
+                            jobs: [],
+                            payment: null,
+                            previousBalance: 0
+                        }]
+                    };
+                    clientData.push(newClient);
+                    saveClientData();
+                    hideModal(addClientModal);
+                    showMessage('Cliente agregado.');
+                }
+            });
+
+            // MODIFICACIÓN: Corrección del botón Guardar Trabajo con feedback explícito.
+            saveJobBtn.addEventListener('click', () => {
+                const name = jobNameInput.value.trim();
+                const cost = parseFloat(jobCostInput.value);
+                const date = jobDateInput.value;
+                
+                // Validación robusta: nombre no vacío, costo es número y mayor que cero, y fecha seleccionada.
+                if (name && !isNaN(cost) && cost > 0 && date && currentClientId !== null) {
+                    const client = clientData.find(c => c.id === currentClientId);
+                    if (client) {
+                        const lastPeriod = client.periods[client.periods.length - 1];
+                        // Almacenamos el costo con 2 decimales para mayor consistencia
+                        lastPeriod.jobs.push({ name, cost: parseFloat(cost.toFixed(2)), date }); 
+                        saveClientData();
+                        hideModal(addJobModal);
+                        showMessage('Trabajo agregado.');
+                    }
+                } else {
+                    // Mensaje de error explícito si la validación falla
+                    showMessage('Datos de trabajo incompletos o incorrectos (Costo positivo requerido).', 'error');
+                }
+            });
+
+            savePaymentBtn.addEventListener('click', () => {
+                const amount = parseFloat(paymentAmountInput.value);
+                if (!isNaN(amount) && amount > 0 && currentClientId !== null) {
+                    const client = clientData.find(c => c.id === currentClientId);
+                    if (client) {
+                        const lastPeriod = client.periods[client.periods.length - 1];
+                        
+                        if (lastPeriod.jobs.length === 0 && lastPeriod.previousBalance === 0) {
+                            showMessage('Debe agregar trabajos antes de realizar un abono.', 'error');
+                            return;
+                        }
+
+                        lastPeriod.payment = { amount, date: new Date().toISOString().slice(0, 10) };
+                        const jobsTotalInLastPeriod = (lastPeriod.jobs || []).reduce((sum, job) => sum + parseFloat(job.cost), 0);
+                        const correctNewBalance = lastPeriod.previousBalance + jobsTotalInLastPeriod - amount;
+
+                        // VERIFICACIÓN: Lógica de borrado automático por saldo cero (ya implementada correctamente)
+                        if (Math.abs(correctNewBalance) < 0.005) { 
+                            const clientIndex = clientData.findIndex(c => c.id === currentClientId);
+                            if (clientIndex !== -1) {
+                                clientData.splice(clientIndex, 1);
+                                saveClientData();
+                                hideModal(addPaymentModal);
+                                showMessage(`Abono registrado. Cliente ${client.name} borrado automáticamente por saldo cero.`, 'success');
+                                return;
+                            }
+                        }
+                        // FIN DE LA VERIFICACIÓN
+
+                        client.periods.push({
+                            jobs: [],
+                            payment: null,
+                            previousBalance: correctNewBalance
+                        });
+                        saveClientData();
+                        hideModal(addPaymentModal);
+                        showMessage('Abono registrado. Se ha creado un nuevo corte.');
+                    }
+                }
+            });
+
+            loadFileBtn.addEventListener('click', () => {
+                const file = restoreFileInput.files[0];
+                if (!file) {
+                    showMessage('Por favor, selecciona un archivo.', 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const restoredData = JSON.parse(e.target.result);
+                        if (Array.isArray(restoredData)) {
+                            clientData = restoredData;
+                            saveClientData();
+                            hideModal(restoreModal);
+                            showMessage('Historial restaurado.');
+                        } else {
+                            showMessage('Formato de archivo incorrecto. Debe ser un array de clientes.', 'error');
+                        }
+                    } catch (error) {
+                        console.error("Error al leer archivo JSON:", error);
+                        showMessage('Error al leer el archivo. Asegúrate de que es un archivo JSON válido.', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            });
+            
+            cancelClientBtn.addEventListener('click', () => hideModal(addClientModal));
+            cancelJobBtn.addEventListener('click', () => hideModal(addJobModal));
+            cancelPaymentBtn.addEventListener('click', () => hideModal(addPaymentModal));
+            cancelRestoreBtn.addEventListener('click', () => hideModal(restoreModal));
+
+            addClientBtn.addEventListener('click', () => {
+                clientNameInput.value = '';
+                showModal(addClientModal);
+            });
+
+            toggleClientsBtn.addEventListener('click', () => {
+                const isHidden = clientsContainerEl.classList.toggle('hidden');
+                toggleClientsBtn.textContent = isHidden ? 'Mostrar Clientes' : 'Ocultar Clientes';
+            });
+
+            // MODIFICACIÓN: Filtrar clientes con saldo cero antes de descargar.
+            downloadBtn.addEventListener('click', () => {
+                // Filtrar clientes cuyo saldo NO sea cero (usando la tolerancia 0.005)
+                const filteredClientData = clientData.filter(client => {
+                    const balance = calculateClientBalance(client);
+                    return Math.abs(balance) >= 0.005; 
+                });
+
+                const jsonData = JSON.stringify(filteredClientData, null, 2);
+                const blob = new Blob([jsonData], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `saldo_magico_backup_${new Date().toISOString().slice(0,10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showMessage('Copia de seguridad descargada.');
+            });
+
+            restoreBtn.addEventListener('click', () => {
+                restoreFileInput.value = null;
+                showModal(restoreModal);
+            });
+            
+            closeAppBtn.addEventListener('click', () => {
+                showConfirm('Cerrar Aplicación', '¿Estás seguro de que quieres cerrar la aplicación?', () => {
+                    window.close();
+                });
+            });
+
+            // Inicialización
+            renderClients();
+            updateGeneralBalance();
+        });
+    </script>
+</body>
+</html>
